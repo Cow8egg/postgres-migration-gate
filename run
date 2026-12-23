@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Usage: ./run test | demo | check FILE.sql | kind | image TAG | clean RUN | help
+set -euo pipefail
+cd "$(dirname "$0")"
+umask 077
+case ${1:-} in
+  help|-h|--help)
+    echo 'Usage: ./run test | demo | check FILE.sql | kind | image TAG | clean RUN'
+    echo 'test runs Java checks. demo runs isolated Docker. kind creates a disposable cluster.'
+    echo 'check tests a trusted local SQL file in place of the V2 bridge.'
+    echo 'image builds a local review image. clean resumes cleanup of the printed RUN.'
+    exit ;;
+  clean) exec python3 -B lab/lab.py "$@" ;;
+  image|check) [[ $# == 2 ]] || exit 2 ;;
+  test|demo|kind) [[ $# == 1 ]] || exit 2 ;;
+  *) echo 'Try ./run help' >&2; exit 2 ;;
+esac
+mkdir -p build/lib
+stage=$(mktemp -d build/gate.XXXXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+mkdir "$stage/context"
+while read -r sha path; do
+  file=build/lib/${path##*/}
+  if [[ ! -f $file ]]; then
+    curl -fsS --proto '=https' --retry 2 --max-time 100 "https://repo.maven.apache.org/maven2/$path" > "$stage/fetch"
+    echo "$sha  $stage/fetch" | shasum -a 256 -c - >/dev/null
+    mv "$stage/fetch" "$file"
+  fi
+  echo "$sha  $file" | shasum -a 256 -c - >/dev/null
+  if [[ $file == *junit* ]]; then junit=$file; else cp "$file" "$stage/context"; fi
+done < dependencies.lock
+javac --release 21 -Xlint:all -Werror -cp "$stage/context/*" -d "$stage/classes" src/gate/*.java
+if [[ $1 == test ]]; then
+  javadoc -quiet -Xdoclint:all -Werror -classpath "$stage/context/*" -d "$stage/docs" src/gate/*.java
+  javac --release 21 -Xlint:all -Werror -cp "$stage/classes:$junit" -d "$stage/classes" tests/gate/*.java
+  java -jar "$junit" execute -cp "$stage/classes" --scan-classpath --fail-if-no-tests
+  python3 -B -m unittest discover -s lab
+else
+  mkdir "$stage/sql"
+  cp sql/V1__ledger.sql sql/V2__bridge.sql sql/V3__contract.sql "$stage/sql/"
+  if [[ $1 == check ]]; then
+    python3 -B lab/select_sql.py "$2" "$stage/sql"
+    set -- demo
+  fi
+  jar cf "$stage/context/gate.jar" -C "$stage/classes" . -C "$stage" sql
+  cp lab/entry "$stage/context/"
+  python3 -B lab/lab.py "$@" "$stage/context"
+fi

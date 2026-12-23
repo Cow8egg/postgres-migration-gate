@@ -1,0 +1,6 @@
+857658c8bdcbff794949a8d9922f88d63ee3751c203c7cd7d21ea97f9e745288 org/checkerframework/checker-qual/3.55.1/checker-qual-3.55.1.jar
+88f9ceffa3111b5b6f326e980518f5fba2b5f5dc419bcf32c4eced72831c5a1c org/flywaydb/flyway-core/13.15.0/flyway-core-13.15.0.jar
+47450dc4c4ddb4cf2d1bf737e9235577a2710605e35aad1eab3b9183889e75f3 org/flywaydb/flyway-database-cockroachdb/13.15.0/flyway-database-cockroachdb-13.15.0.jar
+6dc6d7bab086ff18b1d4811b55fe6aee5367c7388438b96e1883e0e612dc7863 org/flywaydb/flyway-database-postgresql/13.15.0/flyway-database-postgresql-13.15.0.jar
+9776fca62dfc84f312d5c1aff9791f6f3cf56d518a8eca4a3a8dca7a95ef8881 org/postgresql/postgresql/42.7.15/postgresql-42.7.15.jar
+e62b96ac475dbcde8599ea905d088f65d90778f86e259b856a49fa5c4ea256ec org/junit/platform/junit-platform-console-standalone/6.1.3/junit-platform-console-standalone-6.1.3.jar

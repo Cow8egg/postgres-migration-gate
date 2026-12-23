@@ -1,0 +1,10 @@
+#!/bin/sh
+# Usage: container entrypoint, no external database arguments.
+set -eu
+umask 077
+export PGDATA=/tmp/ledger
+head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' >/tmp/bootstrap
+initdb --no-locale -E UTF8 --auth=scram-sha-256 --pwfile=/tmp/bootstrap >/tmp/init.log 2>&1
+pg_ctl -o "-h 127.0.0.1 -k /tmp -c log_min_error_statement=panic -c log_statement=none" -l /tmp/pg.log -w -t 20 start >/dev/null
+trap 'pg_ctl -m immediate -w -t 10 stop >/dev/null' EXIT
+/opt/java/openjdk/bin/java -Xmx224m -XX:ActiveProcessorCount=2 -cp '/gate/*' gate.Main "$@"

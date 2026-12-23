@@ -1,0 +1,15 @@
+# Disposable VM executor. No secrets or shared Docker socket.
+variables:
+  GIT_DEPTH: "0"
+  GIT_STRATEGY: clone
+
+verify:
+  tags: [isolated-linux-amd64]
+  timeout: 35m
+  script:
+    - |
+      set -euo pipefail
+      trap 'result=$?; trap - EXIT; bash ci/guard.sh || result=1; exit "$result"' EXIT
+      bash ci/guard.sh
+      bash ci/audit.sh
+      bash ci/test.sh
